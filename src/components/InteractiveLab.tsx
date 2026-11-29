@@ -2,7 +2,8 @@ import React, { CSSProperties, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useScrollReveal } from '../hooks/useScrollReveal';
-import { portfolioData } from '../data/portfolioData';
+import LabIcon from './LabIcon';
+import { projects } from '../data/projects';
 import '../styles/InteractiveLab.css';
 
 type LabMode = 'idle' | 'security' | 'ai' | 'build';
@@ -21,10 +22,10 @@ const careerLevels = ['EGE ÜNİVERSİTESİ', 'VULNERDAY', 'İŞ BANKASI', 'LAÇ
 
 const neuralNodes = [
   { label: 'MODA', idleX: '-280px', idleY: '-110px', aiX: '-165px', aiY: '-86px', delay: '0s' },
-  { label: 'InterviewAI', idleX: '250px', idleY: '-120px', aiX: '0px', aiY: '-126px', delay: '.15s' },
-  { label: 'Kazıkmı', idleX: '-245px', idleY: '105px', aiX: '165px', aiY: '-86px', delay: '.3s' },
-  { label: 'PayMaki', idleX: '285px', idleY: '110px', aiX: '185px', aiY: '66px', delay: '.45s' },
-  { label: 'Portfolio AI', idleX: '-80px', idleY: '165px', aiX: '0px', aiY: '125px', delay: '.6s' },
+  { label: 'Scanner', idleX: '250px', idleY: '-120px', aiX: '0px', aiY: '-126px', delay: '.15s' },
+  { label: 'Neo4j', idleX: '-245px', idleY: '105px', aiX: '165px', aiY: '-86px', delay: '.3s' },
+  { label: 'STIX', idleX: '285px', idleY: '110px', aiX: '185px', aiY: '66px', delay: '.45s' },
+  { label: 'OWL', idleX: '-80px', idleY: '165px', aiX: '0px', aiY: '125px', delay: '.6s' },
   { label: 'Security', idleX: '75px', idleY: '-175px', aiX: '-185px', aiY: '66px', delay: '.75s' },
   { label: 'Python', idleX: '-330px', idleY: '10px', aiX: '-82px', aiY: '8px', delay: '.9s' },
   { label: 'React', idleX: '330px', idleY: '-10px', aiX: '82px', aiY: '8px', delay: '1.05s' }
@@ -37,17 +38,22 @@ const InteractiveLab: React.FC = () => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const { ref: sectionRef, isVisible } = useScrollReveal({ threshold: 0.08 });
 
-  const modaProject = portfolioData.projects.find((project) => project.name === 'MODA')!;
-  const detailProjects = ['MODA', 'PayMaki', 'Kazıkmı.com', 'InterviewAI'].flatMap((name) => {
-    const project = portfolioData.projects.find((item) => item.name === name);
-    return project ? [project] : [];
-  });
+  const modaProject = projects[2];
 
   useEffect(() => {
     if (!detailMode) return;
 
     const previousOverflow = document.body.style.overflow;
+    const trigger = document.activeElement as HTMLElement | null;
+    const dialog = document.querySelector<HTMLElement>('.lab-detail-dialog');
+    const controls = dialog?.querySelectorAll<HTMLElement>('button, a[href]');
+    controls?.[0]?.focus();
     const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Tab' && controls?.length) {
+        const first = controls[0], last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
       if (event.key === 'Escape') setDetailMode(null);
     };
 
@@ -56,6 +62,7 @@ const InteractiveLab: React.FC = () => {
 
     return () => {
       document.body.style.overflow = previousOverflow;
+      trigger?.focus({ preventScroll: true });
       window.removeEventListener('keydown', handleEscape);
     };
   }, [detailMode]);
@@ -65,44 +72,44 @@ const InteractiveLab: React.FC = () => {
       title: 'Analyze a malicious document with MODA',
       shortTitle: 'MODA Analysis',
       description: 'A suspicious Office document is separated into OOXML/OLE, macro, IOC, and YARA layers before receiving a risk score.',
-      status: 'MODA STATIC ANALYSIS',
-      icon: 'fa-shield-alt'
+      status: 'ILLUSTRATIVE MODA REPORT',
+      icon: 'shield'
     },
     ai: {
       title: 'Connect Laçin\'s project ecosystem',
       shortTitle: 'Project Network',
-      description: 'MODA, InterviewAI, Kazıkmı, PayMaki, and Portfolio AI connect through their shared Python, React, AI, and security stack.',
+      description: 'Explore the connections between application security, document analysis, and threat intelligence.',
       status: 'LAÇİN / PROJECT NETWORK',
-      icon: 'fa-brain'
+      icon: 'network'
     },
     build: {
       title: 'Build the career journey',
       shortTitle: 'Career Journey',
       description: 'Ege University, Vulnerday, and Türkiye İş Bankası come together as the layers shaping Laçin\'s cybersecurity career.',
       status: 'CAREER PATH ASSEMBLED',
-      icon: 'fa-cubes'
+      icon: 'layers'
     }
   } : {
     security: {
       title: 'MODA ile zararlı belgeyi analiz et',
       shortTitle: 'MODA Analizi',
       description: 'Şüpheli Office belgesi OOXML/OLE, makro, IOC ve YARA katmanlarına ayrılır; ardından risk puanı oluşturulur.',
-      status: 'MODA STATİK ANALİZ',
-      icon: 'fa-shield-alt'
+      status: 'TEMSİLİ MODA RAPORU',
+      icon: 'shield'
     },
     ai: {
       title: 'Laçin\'in proje ekosistemini bağla',
       shortTitle: 'Proje Ağı',
-      description: 'MODA, InterviewAI, Kazıkmı, PayMaki ve Portfolio AI; Python, React, AI ve güvenlik teknolojileri üzerinden birbirine bağlanır.',
+      description: 'Uygulama güvenliği, belge analizi ve tehdit istihbaratı arasındaki bağlantıları keşfet.',
       status: 'LAÇİN / PROJE AĞI',
-      icon: 'fa-brain'
+      icon: 'network'
     },
     build: {
       title: 'Kariyer yolculuğunu inşa et',
       shortTitle: 'Kariyer Yolculuğu',
       description: 'Ege Üniversitesi, Vulnerday ve Türkiye İş Bankası; Laçin\'in siber güvenlik kariyerini oluşturan katmanlar olarak birleşir.',
       status: 'KARİYER YOLU TAMAMLANDI',
-      icon: 'fa-cubes'
+      icon: 'layers'
     }
   };
 
@@ -119,7 +126,7 @@ const InteractiveLab: React.FC = () => {
   const activeCopy = mode === 'idle' ? idleCopy : modeCopy[mode];
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || !viewportRef.current) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || event.pointerType !== 'mouse' || !viewportRef.current) return;
 
     const bounds = viewportRef.current.getBoundingClientRect();
     const x = (event.clientX - bounds.left) / bounds.width;
@@ -141,11 +148,11 @@ const InteractiveLab: React.FC = () => {
       <div className="container">
         <header className={`lab-intro reveal ${isVisible ? 'visible' : ''}`}>
           <span className="section-kicker">{language === 'en' ? 'Laçin Temel / Interactive Story' : 'Laçin Temel / Etkileşimli Hikâye'}</span>
-          <h2 className="section-title">{language === 'en' ? 'Explore My Digital Journey' : 'Dijital Yolculuğumu Keşfet'}</h2>
+          <h2 className="section-title">{language === 'en' ? '3D Lab' : '3D Lab'}</h2>
           <p>
             {language === 'en'
-              ? 'Explore how my projects, technologies, and career milestones connect by moving over the three stories below.'
-              : 'Aşağıdaki üç hikâyenin üzerine gelerek projelerimin, teknolojilerimin ve kariyer adımlarımın nasıl bağlandığını keşfet.'}
+              ? 'Choose a scene to explore my work and career in 3D.'
+              : 'Projelerimi ve kariyerimi üç boyutlu olarak keşfetmek için bir sahne seç.'}
           </p>
         </header>
 
@@ -163,7 +170,7 @@ const InteractiveLab: React.FC = () => {
                 <span className="wall-light wall-light-right" />
                 <div className="wall-display wall-display-left">
                   <span>LAÇİN / PORTFOLIO</span>
-                  <i className="fas fa-fingerprint" />
+                  <LabIcon kind="fingerprint" />
                 </div>
                 <div className="wall-display wall-display-right">
                   <span>CYBER · AI · SOFTWARE</span>
@@ -181,7 +188,7 @@ const InteractiveLab: React.FC = () => {
                     <span>{activeCopy.status}</span>
                   </div>
                   <div className="screen-symbol">
-                    <i className={`fas ${mode === 'security' ? 'fa-file-shield' : mode === 'ai' ? 'fa-diagram-project' : mode === 'build' ? 'fa-briefcase' : 'fa-terminal'}`} />
+                    <LabIcon kind={mode === 'security' ? 'shield' : mode === 'ai' ? 'network' : mode === 'build' ? 'briefcase' : 'terminal'} />
                   </div>
                   <div className="screen-readout"><i /><i /><i /><i /><i /></div>
                 </div>
@@ -196,23 +203,23 @@ const InteractiveLab: React.FC = () => {
 
             <div className="security-system" aria-hidden="true">
               <div className="moda-file-card">
-                <i className="fas fa-file-word" />
+                <LabIcon kind="file" />
                 <span>sample.docm</span>
-                <small>MACRO ENABLED</small>
+                <small>{language === 'en' ? 'MACRO ENABLED' : 'MAKRO ETKİN'}</small>
               </div>
               <div className="moda-risk-card">
-                <span>MODA RISK</span>
+                <span>{language === 'en' ? 'MODA RISK' : 'MODA RİSKİ'}</span>
                 <strong>87</strong>
                 <small>/ 100</small>
               </div>
               <div className="security-orbit orbit-one" />
               <div className="security-orbit orbit-two" />
-              <div className="shield-panel shield-panel-left"><span>OOXML · OLE</span><small>STRUCTURE</small></div>
-              <div className="shield-core"><i className="fas fa-shield-alt" /></div>
-              <div className="shield-panel shield-panel-right"><span>IOC · YARA</span><small>INTELLIGENCE</small></div>
+              <div className="shield-panel shield-panel-left"><span>OOXML · OLE</span><small>{language === 'en' ? 'STRUCTURE' : 'YAPI'}</small></div>
+              <div className="shield-core"><LabIcon kind="shield" /></div>
+              <div className="shield-panel shield-panel-right"><span>IOC · YARA</span><small>{language === 'en' ? 'INTELLIGENCE' : 'İSTİHBARAT'}</small></div>
               <div className="scan-beam" />
               {Array.from({ length: 5 }).map((_, index) => (
-                <span className={`threat-point threat-${index + 1}`} key={index}><i className="fas fa-bug" /></span>
+                <span className={`threat-point threat-${index + 1}`} key={index}><LabIcon kind="bug" /></span>
               ))}
             </div>
 
@@ -237,21 +244,6 @@ const InteractiveLab: React.FC = () => {
               ))}
             </div>
 
-            <div className="portfolio-preview-system" aria-hidden="true">
-              <figure className="portfolio-preview preview-paymaki">
-                <img src={`${process.env.PUBLIC_URL || ''}/images/PayMaki4.png`} alt="" />
-                <figcaption>PayMaki</figcaption>
-              </figure>
-              <figure className="portfolio-preview preview-kazikmi">
-                <img src={`${process.env.PUBLIC_URL || ''}/images/kazikmi.png`} alt="" />
-                <figcaption>Kazıkmı.com</figcaption>
-              </figure>
-              <figure className="portfolio-preview preview-interview">
-                <img src={`${process.env.PUBLIC_URL || ''}/images/InterviewAi.png`} alt="" />
-                <figcaption>InterviewAI</figcaption>
-              </figure>
-            </div>
-
             <div className="project-assembly" aria-hidden="true">
               <div className="assembly-spine" />
               {careerLevels.map((project, index) => (
@@ -261,10 +253,10 @@ const InteractiveLab: React.FC = () => {
                   style={{ '--level': index } as SceneStyle}
                 >
                   <span>{project}</span>
-                  <i className={index === 0 ? 'fas fa-graduation-cap' : index === 1 ? 'fas fa-user-secret' : index === 2 ? 'fas fa-building-columns' : 'fas fa-fingerprint'} />
+                  <LabIcon kind={index === 0 ? 'education' : index === 1 ? 'shield' : index === 2 ? 'bank' : 'fingerprint'} />
                 </div>
               ))}
-              <div className="assembly-beacon"><i className="fas fa-code" /></div>
+              <div className="assembly-beacon"><LabIcon kind="code" /></div>
             </div>
 
             <div className="lab-scene-caption">
@@ -296,16 +288,15 @@ const InteractiveLab: React.FC = () => {
                 aria-haspopup="dialog"
               >
                 <span className="mode-button-number">0{index + 1}</span>
-                <span className="mode-button-icon"><i className={`fas ${modeCopy[item].icon}`} /></span>
+                <span className="mode-button-icon"><LabIcon kind={modeCopy[item].icon} /></span>
                 <span className="mode-button-copy">
                   <strong>{modeCopy[item].shortTitle}</strong>
                   <small>{modeCopy[item].title}</small>
                 </span>
-                <i className="fas fa-up-right-from-square mode-arrow" />
               </button>
             ))}
             <button type="button" className="lab-reset-button" onClick={() => setMode('idle')}>
-              <i className="fas fa-undo-alt" />
+              <LabIcon kind="reset" />
               {language === 'en' ? 'Reset scene' : 'Sahneyi sıfırla'}
             </button>
           </div>
@@ -327,13 +318,13 @@ const InteractiveLab: React.FC = () => {
               onClick={() => setDetailMode(null)}
               aria-label={language === 'en' ? 'Close details' : 'Detayları kapat'}
             >
-              <i className="fas fa-times" />
+              <LabIcon kind="close" />
             </button>
 
             <header className="lab-detail-header">
               <span>0{detailMode === 'security' ? 1 : detailMode === 'ai' ? 2 : 3} / {language === 'en' ? 'DEEP DIVE' : 'DETAY GÖRÜNÜMÜ'}</span>
               <div className="lab-detail-title-row">
-                <div className="lab-detail-icon"><i className={`fas ${modeCopy[detailMode].icon}`} /></div>
+                <div className="lab-detail-icon"><LabIcon kind={modeCopy[detailMode].icon} /></div>
                 <div>
                   <h3 id="lab-detail-title">{modeCopy[detailMode].shortTitle}</h3>
                   <p>{modeCopy[detailMode].title}</p>
@@ -345,7 +336,7 @@ const InteractiveLab: React.FC = () => {
               <div className="lab-detail-body moda-detail-body">
                 <div className="moda-detail-visual">
                   <div className="moda-detail-document">
-                    <i className="fas fa-file-word" />
+                    <LabIcon kind="file" />
                     <span>sample.docm</span>
                   </div>
                   <div className="moda-detail-flow">
@@ -356,18 +347,13 @@ const InteractiveLab: React.FC = () => {
                   </div>
                 </div>
                 <div className="moda-detail-copy">
-                  <p>{modaProject.longDescription}</p>
-                  <div className="lab-detail-metrics">
-                    <div><strong>25+</strong><span>{language === 'en' ? 'Document formats' : 'Belge formatı'}</span></div>
-                    <div><strong>0–100</strong><span>{language === 'en' ? 'Risk scoring' : 'Risk puanlama'}</span></div>
-                    <div><strong>4</strong><span>{language === 'en' ? 'Report formats' : 'Rapor formatı'}</span></div>
-                  </div>
+                  <p>{language === 'en' ? 'Illustrative report for a sample document.' : 'Örnek bir belge için temsili rapor.'}</p>
                   <div className="lab-detail-actions">
                     <a href={modaProject.github} target="_blank" rel="noopener noreferrer" className="lab-detail-primary">
-                      <i className="fab fa-github" /> {language === 'en' ? 'View MODA' : 'MODA\'yı İncele'}
+                      <LabIcon kind="code" /> {language === 'en' ? 'View MODA' : 'MODA\'yı İncele'}
                     </a>
                     <a href="#projects" onClick={() => setDetailMode(null)} className="lab-detail-secondary">
-                      {language === 'en' ? 'All projects' : 'Tüm projeler'} <i className="fas fa-arrow-down" />
+                      {language === 'en' ? 'All projects' : 'Tüm projeler'}
                     </a>
                   </div>
                 </div>
@@ -379,36 +365,28 @@ const InteractiveLab: React.FC = () => {
                 <div className="lab-project-detail-intro">
                   <p>
                     {language === 'en'
-                      ? 'Four real products, connected by cybersecurity, artificial intelligence, and full-stack engineering.'
-                      : 'Siber güvenlik, yapay zekâ ve full-stack geliştirme ortak paydasında buluşan dört gerçek proje.'}
+                      ? 'Explore the work behind each part of the network.'
+                      : 'Ağdaki her bir projenin ayrıntılarını inceleyin.'}
                   </p>
                   <a href="#projects" onClick={() => setDetailMode(null)}>
-                    {language === 'en' ? 'Open project section' : 'Projeler bölümünü aç'} <i className="fas fa-arrow-down" />
+                    {language === 'en' ? 'Open project section' : 'Projeler bölümünü aç'}
                   </a>
                 </div>
                 <div className="lab-project-detail-grid">
-                  {detailProjects.map((project) => (
+                  {projects.map((project) => (
                     <a
                       className="lab-project-detail-card"
-                      href={project.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={'#'+project.id} onClick={() => setDetailMode(null)}
                       key={project.name}
                     >
                       <div className="lab-project-detail-image">
-                        {project.image ? (
-                          <img src={`${process.env.PUBLIC_URL || ''}${project.image}`} alt={project.name} />
-                        ) : (
-                          <i className="fas fa-shield-alt" />
-                        )}
+                        <LabIcon kind="shield" />
                       </div>
                       <div className="lab-project-detail-content">
-                        <span>{project.categories.join(' · ')}</span>
+                        <span>{project.field[language]}</span>
                         <h4>{project.name}</h4>
-                        <p>{project.description}</p>
-                        <div>{project.technologies.slice(0, 3).map((tech) => <small key={tech}>{tech}</small>)}</div>
+                        <div>{project.tools.map((tech) => <small key={tech}>{tech}</small>)}</div>
                       </div>
-                      <i className="fas fa-arrow-up-right-from-square card-external-icon" />
                     </a>
                   ))}
                 </div>
@@ -419,25 +397,25 @@ const InteractiveLab: React.FC = () => {
               <div className="lab-detail-body career-detail-body">
                 <div className="career-detail-line" aria-hidden="true" />
                 <article className="career-detail-item current">
-                  <div className="career-detail-marker"><i className="fas fa-building-columns" /></div>
+                  <div className="career-detail-marker"><LabIcon kind="bank" /></div>
                   <div>
                     <span>{language === 'en' ? 'CURRENT' : 'GÜNCEL'}</span>
-                    <h4>Information Security Intern</h4>
+                    <h4>{language === 'en' ? 'Information Security Intern' : 'Bilgi Güvenliği Stajyeri'}</h4>
                     <p>Türkiye İş Bankası</p>
                     <small>{language === 'en' ? 'Corporate information security and defensive operations' : 'Kurumsal bilgi güvenliği ve savunma operasyonları'}</small>
                   </div>
                 </article>
                 <article className="career-detail-item">
-                  <div className="career-detail-marker"><i className="fas fa-user-secret" /></div>
+                  <div className="career-detail-marker"><LabIcon kind="shield" /></div>
                   <div>
                     <span>2023 — 2024</span>
-                    <h4>Cyber Security Analyst</h4>
+                    <h4>{language === 'en' ? 'Cyber Security Analyst' : 'Siber Güvenlik Analisti'}</h4>
                     <p>Vulnerday</p>
                     <small>{language === 'en' ? 'Penetration testing, vulnerability analysis, and bug bounty' : 'Penetrasyon testi, zafiyet analizi ve bug bounty'}</small>
                   </div>
                 </article>
                 <article className="career-detail-item">
-                  <div className="career-detail-marker"><i className="fas fa-graduation-cap" /></div>
+                  <div className="career-detail-marker"><LabIcon kind="education" /></div>
                   <div>
                     <span>2022 — 2027</span>
                     <h4>{language === 'en' ? 'Computer Engineering' : 'Bilgisayar Mühendisliği'}</h4>
@@ -446,7 +424,7 @@ const InteractiveLab: React.FC = () => {
                   </div>
                 </article>
                 <a href="#experience" onClick={() => setDetailMode(null)} className="career-detail-link">
-                  {language === 'en' ? 'View full experience' : 'Tüm deneyimi gör'} <i className="fas fa-arrow-down" />
+                  {language === 'en' ? 'View full experience' : 'Tüm deneyimi gör'}
                 </a>
               </div>
             )}

@@ -1,56 +1,92 @@
-import React, { useState, useEffect } from 'react';
-import { LanguageProvider } from './context/LanguageContext';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import InteractiveLab from './components/InteractiveLab';
-import About from './components/About';
-import Experience from './components/Experience';
 import FeaturedProjects from './components/FeaturedProjects';
-import Projects from './components/Projects';
-import Skills from './components/Skills';
-import Contact from './components/Contact';
-import Footer from './components/Footer';
+import Profile from './components/Profile';
+import { useSceneMotion } from './hooks/useSceneMotion';
 import './App.css';
 
-function App() {
-  const [showScrollTop, setShowScrollTop] = useState(false);
+const InteractiveLab = lazy(() => import('./components/InteractiveLab'));
+const Assistant = lazy(() => import('./components/Assistant'));
 
+function Portfolio() {
+  const { language } = useLanguage();
+  const en = language === 'en';
+  const [hash, setHash] = useState(window.location.hash);
+  const [assistant, setAssistant] = useState(false);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const lab = hash === '#lab';
+  useSceneMotion(!lab);
   useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 500);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const sync = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
   }, []);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
+  useEffect(() => {
+    if (lab) window.scrollTo(0, 0);
+    else if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, lab]);
+  const loading = (
+    <p role="status" className="wrap">
+      {en ? 'Loading…' : 'Yükleniyor…'}
+    </p>
+  );
+  return (
+    <>
+      <a
+        className="skip"
+        href="#content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('content')?.focus();
+        }}
+      >
+        {en ? 'Skip to content' : 'İçeriğe geç'}
+      </a>
+      <Navbar />
+      <main id="content" tabIndex={-1}>
+        {lab ? (
+          <Suspense fallback={loading}>
+            <InteractiveLab />
+          </Suspense>
+        ) : (
+          <>
+            <Hero />
+            <FeaturedProjects />
+            <Profile />
+          </>
+        )}
+      </main>
+      <button
+        ref={launcher}
+        className="assistant-trigger"
+        aria-haspopup="dialog"
+        onClick={() => setAssistant(true)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 5H4v12h4v4l5-4h7z" />
+          <path d="M8 10h2m4 0h2" />
+        </svg>
+        {en ? 'AI Assistant' : 'AI Asistan'}
+      </button>
+      {assistant && (
+        <Suspense fallback={loading}>
+          <Assistant
+            onClose={() => {
+              setAssistant(false);
+              launcher.current?.focus();
+            }}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
+export default function App() {
   return (
     <LanguageProvider>
-      <div className="App">
-        <Navbar />
-        <Hero />
-        <InteractiveLab />
-        <About />
-        <Experience />
-        <FeaturedProjects />
-        <Projects />
-        <Skills />
-        <Contact />
-        <Footer />
-
-        <button
-          className={`scroll-to-top ${showScrollTop ? 'visible' : ''}`}
-          onClick={scrollToTop}
-          aria-label="Scroll to top"
-        >
-          <i className="fas fa-arrow-up"></i>
-        </button>
-      </div>
+      <Portfolio />
     </LanguageProvider>
   );
 }
-
-export default App;
