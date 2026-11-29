@@ -183,7 +183,7 @@ interface LanguageProviderProps {
 export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('portfolio-language');
-    return (saved as Language) || 'tr';
+    return saved === 'tr' || saved === 'en' ? saved : (navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en');
   });
 
   useEffect(() => {

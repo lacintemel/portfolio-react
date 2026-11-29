@@ -1,3 +1,4 @@
+import { projects, Language } from '../data/projects';
 import { portfolioData } from '../data/portfolioData';
 
 // ─── Types ───────────────────────────────────────────────────────────
@@ -55,6 +56,14 @@ const keywordMatches: KeywordMatch[] = [
     weight: 1.0, category: 'greeting'
   },
   {
+    keywords: /tarayıcı|scanner|har kaydı/i,
+    keywordsEN: /scanner|HAR import/i, weight: 3, category: 'scanner'
+  },
+  {
+    keywords: /ontoloji|tez|bilgi grafı|neo4j/i,
+    keywordsEN: /ontology|thesis|knowledge graph|neo4j/i, weight: 3, category: 'thesis'
+  },
+  {
     keywords: /moda|malicious\s?office|zararlı\s?belge|doküman\s?analiz|statik\s?analiz|yara/i,
     keywordsEN: /moda|malicious\s?office|document\s?analy|static\s?analy|yara/i,
     weight: 3.0, category: 'moda'
@@ -68,36 +77,6 @@ const keywordMatches: KeywordMatch[] = [
     keywords: /proje|projeler|yaptığı|geliştirdiği|çalışma|portfolio|portföy|ne yaptı|neler yaptı|ürün|uygulama/i,
     keywordsEN: /project|projects|portfolio|what did he (make|build|create|develop)|application|apps?/i,
     weight: 1.0, category: 'projects'
-  },
-  {
-    keywords: /interviewai|interview\s?ai|mülakat|iş görüşmesi|mülakatai/i,
-    keywordsEN: /interviewai|interview\s?ai|interview simulator|mock interview/i,
-    weight: 2.0, category: 'interviewai'
-  },
-  {
-    keywords: /msrs|municipality|belediye|şehir|yerel yönetim|talep|municipal/i,
-    keywordsEN: /msrs|municipality|municipal|city|local government|service request/i,
-    weight: 2.0, category: 'municipality'
-  },
-  {
-    keywords: /thatticket|bilet|etkinlik|konser|sinema|rezervasyon/i,
-    keywordsEN: /thatticket|ticket|booking|reservation|event|concert|cinema/i,
-    weight: 2.0, category: 'ticket'
-  },
-  {
-    keywords: /paymaki|ödeme|fintech|para|transfer|bordro|\bik\b|insan kaynakları/i,
-    keywordsEN: /paymaki|payment|fintech|payroll|hr|human resource/i,
-    weight: 2.0, category: 'paymaki'
-  },
-  {
-    keywords: /kaz[ıi]k|kaz[ıi]km[ıi]|araç|araba|fiyat\s?analiz|oto|otomobil|ikinci\s?el|sahibinden|amortisman|araç\s?değerleme|piyasa\s?fiyat|araç\s?fiyat|vehicle|car\s?price/i,
-    keywordsEN: /kaz[ıi]k|kaz[ıi]km[ıi]|vehicle|car|price\s?analy|auto|automobile|second\s?hand|depreciation|valuation|market\s?price|overpriced/i,
-    weight: 2.5, category: 'kazikmi'
-  },
-  {
-    keywords: /gayrimenkul|emlak|ev|konut|arsa|daire|apartman|resident/i,
-    keywordsEN: /real\s?estate|apartment|property|housing|resident/i,
-    weight: 2.0, category: 'realestate'
   },
   {
     keywords: /siber|güvenlik|security|pentest|penetrasyon|red.?team|hack(er|ing)?|vulnerability|zafiyet|bug.?bounty|capt|sızma|owasp|cve|exploit|malware|firewall|ids|ips|siem|soc|threat|offensive|defensive|ctf|blue.?team/i,
@@ -296,15 +275,10 @@ function scoreCategories(question: string, lang: 'tr' | 'en'): ScoredCategory[] 
     }
   }
 
-  // Fuzzy matching for project names (catches typos like "kazikm", "paymkı", etc.)
   const projectFuzzyMap: Record<string, string> = {
-    'kazikmi': 'kazikmi', 'kazıkmı': 'kazikmi', 'kazik': 'kazikmi',
-    'interviewai': 'interviewai', 'interview': 'interviewai',
-    'paymaki': 'paymaki', 'thatticket': 'ticket',
-    'msrs': 'municipality', 'gayrimenkul': 'realestate', 'gelatte': 'projects',
-    'moda': 'moda', 'malicious': 'moda'
+    moda: 'moda', scanner: 'scanner', ontology: 'thesis', ontoloji: 'thesis'
   };
-  
+
   const words = q.split(/\s+/);
   for (const word of words) {
     if (word.length < 3) continue;
@@ -318,7 +292,7 @@ function scoreCategories(question: string, lang: 'tr' | 'en'): ScoredCategory[] 
   // Contextual boost: if conversation is about projects, boost project-related matches
   const lastCat = getLastCategory();
   if (lastCat === 'projects' && scores.size > 0) {
-    const projectCategories = ['moda', 'interviewai', 'municipality', 'ticket', 'paymaki', 'realestate', 'kazikmi'];
+    const projectCategories = projects.map(project => project.id);
     for (const cat of projectCategories) {
       if (scores.has(cat)) {
         scores.set(cat, (scores.get(cat) || 0) + 0.5);
@@ -366,7 +340,21 @@ function buildResponse(categories: string[], lang: 'tr' | 'en'): string {
 }
 
 // ─── Turkish Responses ───────────────────────────────────────────────
+function projectAnswers(language: Language): Record<string, () => string> {
+  const answers: Record<string, () => string> = {
+    projects: () => projects.map(p => `**${p.name}**\n${p.description[language]}`).join('\n\n')
+  };
+  projects.forEach(p => {
+    answers[p.id] = () => [
+      `**${p.name}**`, p.status?.[language], p.description[language],
+      ...p.details.map(d => d.body[language]), p.github
+    ].filter(Boolean).join('\n\n');
+  });
+  return answers;
+}
+
 const responses: Record<string, () => string> = {
+  ...projectAnswers('tr'),
   greeting: () => {
     const greetings = [
       `Merhaba! 👋 Ben Laçin'in AI asistanıyım. Size ${portfolioData.firstName} hakkında her türlü bilgiyi verebilirim!\n\nProjelerini, yeteneklerini, iletişim bilgilerini veya deneyimlerini sorabilirsiniz.`,
@@ -388,46 +376,6 @@ ${portfolioData.longBio}
 
 📍 Konum: ${portfolioData.location}
 📧 E-posta: ${portfolioData.email}`,
-
-  projects: () => {
-    const projectList = portfolioData.projects.map(p =>
-      `• **${p.name}**: ${p.description}`
-    ).join('\n');
-    return `${portfolioData.firstName}'in öne çıkan projeleri 🚀
-
-${projectList}
-
-Herhangi bir proje hakkında daha fazla bilgi almak için proje adını sorabilirsiniz!`;
-  },
-
-  moda: () => {
-    const project = portfolioData.projects.find(p => p.name === 'MODA')!;
-    return `**MODA — Malicious Office Document Analyzer** 🛡️
-
-${project.longDescription}
-
-**🔍 Öne Çıkan Yetenekler:**
-• Office, RTF ve PDF dosyalarını çalıştırmadan güvenli statik analiz
-• Makro, DDE, ActiveX, gömülü nesne ve şüpheli ilişki tespiti
-• URL, IP, hash, komut ve dosya yolu IOC çıkarımı
-• Opsiyonel YARA taraması ve 0-100 risk puanı
-• Konsol, JSON, HTML ve PDF raporları ile yerel web arayüzü
-
-💻 **Teknolojiler:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  interviewai: () => {
-    const project = portfolioData.projects.find(p => p.name === 'InterviewAI')!;
-    return `**${project.name}** 🎯
-
-${project.longDescription}
-
-💻 **Kullanılan Teknolojiler:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
 
   security: () => `${portfolioData.firstName} ve Siber Güvenlik 🔐
 
@@ -452,75 +400,6 @@ ${portfolioData.skills.security.map(skill => `• ${skill}`).join('\n')}
 ${portfolioData.certifications.map(c => `• ${c}`).join('\n')}
 
 Siber güvenlik alanında offensive ve defensive yaklaşımlar üzerine deneyimini geliştiriyor! 🛡️`,
-
-  municipality: () => {
-    const project = portfolioData.projects.find(p => p.name === 'MSRS - Municipal Service Request System')!;
-    return `**${project.name}** 🏛️
-
-${project.longDescription}
-
-💻 **Kullanılan Teknolojiler:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  ticket: () => {
-    const project = portfolioData.projects.find(p => p.name === 'ThatTicket.com')!;
-    return `**${project.name}** 🎫
-
-${project.longDescription}
-
-💻 **Kullanılan Teknolojiler:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  paymaki: () => {
-    const project = portfolioData.projects.find(p => p.name === 'PayMaki')!;
-    return `**${project.name}** 💳
-
-${project.longDescription}
-
-💻 **Kullanılan Teknolojiler:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  realestate: () => {
-    const project = portfolioData.projects.find(p => p.name === 'Gayrimenkul Merkezim')!;
-    return `**${project.name}** 🏠
-
-${project.longDescription}
-
-💻 **Kullanılan Teknolojiler:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  kazikmi: () => {
-    const project = portfolioData.projects.find(p => p.name === 'Kazıkmı.com')!;
-    return `**${project.name}** 🚗💰
-
-${project.longDescription}
-
-**🎯 Temel Özellikler:**
-• Kazık Skoru — İlanın piyasa fiyatına göre aşırı fiyatlandırılıp fiyatlandırılmadığını tespit eder
-• Piyasa Fiyat Analizi — Milyonlarca ilan verisinden gerçek piyasa değerini hesaplar
-• Benzer Araç Karşılaştırması — Aynı model, yıl ve km aralığındaki ilanlarla kıyaslama
-• Amortisman Tahmini — Aracın gelecekteki değer kaybını tahmin eder
-• Pazar Trend Analizi — Seçili modelin fiyat trendlerini görselleştirir
-
-**🧠 Yapay Zeka Altyapısı:**
-• Playwright ile otonom veri toplama (web scraping)
-• Pandas ile büyük veri işleme ve feature engineering
-• scikit-learn ile ML fiyat modelleme
-• Supabase ile gerçek zamanlı veri yönetimi
-
-💻 **Teknolojiler:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}
-🌐 Web: https://kazikmi.com`;
-  },
 
   skills: () => `${portfolioData.firstName}'in Teknik Yetenekleri 🛠️
 
@@ -550,9 +429,8 @@ ${portfolioData.spokenLanguages.join(', ')}`,
 Python, ${portfolioData.firstName}'in en güçlü olduğu dillerden biri!
 
 **Python Projeleri:**
-• **InterviewAI** - AI destekli mülakat simülasyonu
+
 • **MODA** - Zararlı doküman statik analiz aracı
-• **Kazıkmı.com** - Araç fiyat analizi ve ML modelleme
 
 **Python Becerileri:**
 • Statik analiz ve güvenlik otomasyonu
@@ -574,19 +452,12 @@ JavaScript ve React, ${portfolioData.firstName}'in frontend geliştirmede kullan
 • Modern ES6+ JavaScript
 
 **İlgili Projeler:**
-• Gayrimenkul Merkezim
-• PayMaki
-• Kazıkmı.com
+
 • Bu portfolio sitesi 😊`,
 
   typescript: () => `${portfolioData.firstName} ve TypeScript 💙
 
 TypeScript, ${portfolioData.firstName}'in tip güvenliği gerektiren projelerde tercih ettiği dil.
-
-**TypeScript Projeleri:**
-• **MSRS** - Belediye yönetim sistemi (React + Node.js)
-• **PayMaki** - İK yönetim platformu
-• **Kazıkmı.com** - AI destekli fiyat analiz arayüzü
 
 **TypeScript Avantajları:**
 • Tip güvenliği
@@ -597,9 +468,6 @@ TypeScript, ${portfolioData.firstName}'in tip güvenliği gerektiren projelerde 
   java: () => `${portfolioData.firstName} ve Java ☕
 
 Java, ${portfolioData.firstName}'in enterprise seviye projelerinde kullandığı dil.
-
-**Java Projeleri:**
-• **ThatTicket.com** - Online bilet satış platformu
 
 **Java Becerileri:**
 • Java Swing masaüstü uygulamaları
@@ -615,8 +483,7 @@ Yapay zeka, ${portfolioData.firstName}'in en tutkulu olduğu alanlardan biri!
 ${portfolioData.skills.ai.map(skill => `• ${skill}`).join('\n')}
 
 **🚀 AI Projeleri:**
-• **InterviewAI** - AI destekli mülakat simülasyonu (Sentence Transformers, KeyBERT, NLP)
-• **Kazıkmı.com** - Makine öğrenmesi tabanlı araç fiyat analizi
+
 • **Portfolio AI Asistanı** - Şu an konuştuğunuz bu asistan!
 
 **💡 AI Uygulama Alanları:**
@@ -664,7 +531,7 @@ bulabilirsiniz!`,
 • ${portfolioData.stats.projects} repository
 
 **Öne Çıkan Repolar:**
-${portfolioData.projects.slice(0, 4).map(p => `• ${p.name}`).join('\n')}
+${projects.map(p => `• ${p.name}`).join('\n')}
 
 Tüm açık kaynak projelerini GitHub'da inceleyebilirsiniz!`,
 
@@ -709,7 +576,6 @@ Bana şu konularda sorular sorabilirsiniz:
 
 **🚀 Projeler:**
 • "Projeleri nelerdir?"
-• "InterviewAI / PayMaki / MSRS..."
 
 **📞 İletişim:**
 • "E-posta, LinkedIn, GitHub"
@@ -1050,6 +916,7 @@ Bunlardan birini deneyin veya daha detaylı sorun!`
 
 // ─── English Responses ───────────────────────────────────────────────
 const responsesEN: Record<string, () => string> = {
+  ...projectAnswers('en'),
   greeting: () => {
     const greetings = [
       `Hello! 👋 I'm Laçin's AI assistant. I can tell you anything about ${portfolioData.firstName}!\n\nYou can ask about his projects, skills, contact info, or experience.`,
@@ -1071,46 +938,6 @@ Hello, I'm Laçin Temel. I'm a Computer Engineering student specializing in cybe
 
 📍 Location: ${portfolioData.location}
 📧 Email: ${portfolioData.email}`,
-
-  projects: () => {
-    const projectList = portfolioData.projects.map(p =>
-      `• **${p.name}**: ${p.description}`
-    ).join('\n');
-    return `${portfolioData.firstName}'s featured projects 🚀
-
-${projectList}
-
-Ask about any project by name for more details!`;
-  },
-
-  moda: () => {
-    const project = portfolioData.projects.find(p => p.name === 'MODA')!;
-    return `**MODA — Malicious Office Document Analyzer** 🛡️
-
-MODA is a safe static-analysis and triage tool for Microsoft Office documents, RTF files, and PDFs. It inspects files without executing macros or rendering their content.
-
-**🔍 Key Capabilities:**
-• Static analysis for Office, RTF, and PDF files
-• Macro, DDE, ActiveX, embedded-object, and suspicious-relationship detection
-• IOC extraction for URLs, IPs, hashes, commands, and file paths
-• Optional YARA scanning and a 0-100 risk score
-• Console, JSON, HTML, and PDF reports plus a local web UI
-
-💻 **Technologies:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  interviewai: () => {
-    const project = portfolioData.projects.find(p => p.name === 'InterviewAI')!;
-    return `**${project.name}** 🎯
-
-${project.longDescription}
-
-💻 **Technologies:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
 
   security: () => `${portfolioData.firstName} and Cyber Security 🔐
 
@@ -1135,75 +962,6 @@ ${portfolioData.skills.security.map(skill => `• ${skill}`).join('\n')}
 ${portfolioData.certifications.map(c => `• ${c}`).join('\n')}
 
 He is building practical experience across offensive and defensive security! 🛡️`,
-
-  municipality: () => {
-    const project = portfolioData.projects.find(p => p.name === 'MSRS - Municipal Service Request System')!;
-    return `**${project.name}** 🏛️
-
-${project.longDescription}
-
-💻 **Technologies:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  ticket: () => {
-    const project = portfolioData.projects.find(p => p.name === 'ThatTicket.com')!;
-    return `**${project.name}** 🎫
-
-${project.longDescription}
-
-💻 **Technologies:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  paymaki: () => {
-    const project = portfolioData.projects.find(p => p.name === 'PayMaki')!;
-    return `**${project.name}** 💳
-
-${project.longDescription}
-
-💻 **Technologies:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  realestate: () => {
-    const project = portfolioData.projects.find(p => p.name === 'Gayrimenkul Merkezim')!;
-    return `**${project.name}** 🏠
-
-${project.longDescription}
-
-💻 **Technologies:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}`;
-  },
-
-  kazikmi: () => {
-    const project = portfolioData.projects.find(p => p.name === 'Kazıkmı.com')!;
-    return `**${project.name}** 🚗💰
-
-${project.longDescription}
-
-**🎯 Key Features:**
-• Overpricing Score — Detects whether a listing is overpriced compared to market value
-• Market Price Analysis — Calculates real market value from millions of listing data
-• Similar Vehicle Comparison — Compares with listings of same model, year, and mileage range
-• Depreciation Prediction — Predicts future value loss of the vehicle
-• Market Trend Analysis — Visualizes price trends for selected models
-
-**🧠 AI Infrastructure:**
-• Autonomous data collection with Playwright (web scraping)
-• Big data processing and feature engineering with Pandas
-• ML price modeling with scikit-learn
-• Real-time data management with Supabase
-
-💻 **Technologies:** ${project.technologies.join(', ')}
-
-🔗 GitHub: ${project.github}
-🌐 Web: https://kazikmi.com`;
-  },
 
   skills: () => `${portfolioData.firstName}'s Technical Skills 🛠️
 
@@ -1233,9 +991,8 @@ ${portfolioData.spokenLanguages.join(', ')}`,
 Python is one of ${portfolioData.firstName}'s strongest languages!
 
 **Python Projects:**
-• **InterviewAI** - AI-powered interview simulation
+
 • **MODA** - Static malicious-document analyzer
-• **Kazıkmı.com** - Vehicle pricing and ML modeling
 
 **Python Skills:**
 • Static analysis and security automation
@@ -1257,19 +1014,12 @@ JavaScript and React are ${portfolioData.firstName}'s primary frontend technolog
 • Modern ES6+ JavaScript
 
 **Related Projects:**
-• Gayrimenkul Merkezim
-• PayMaki
-• Kazıkmı.com
+
 • This portfolio site 😊`,
 
   typescript: () => `${portfolioData.firstName} and TypeScript 💙
 
 TypeScript is ${portfolioData.firstName}'s go-to for projects requiring type safety.
-
-**TypeScript Projects:**
-• **MSRS** - Municipal service request system (React + Node.js)
-• **PayMaki** - HR management platform
-• **Kazıkmı.com** - AI-powered pricing interface
 
 **TypeScript Advantages:**
 • Type safety
@@ -1280,9 +1030,6 @@ TypeScript is ${portfolioData.firstName}'s go-to for projects requiring type saf
   java: () => `${portfolioData.firstName} and Java ☕
 
 Java is ${portfolioData.firstName}'s choice for enterprise-level projects.
-
-**Java Projects:**
-• **ThatTicket.com** - Online ticket booking platform
 
 **Java Skills:**
 • Java Swing desktop applications
@@ -1298,8 +1045,7 @@ AI is one of ${portfolioData.firstName}'s most passionate areas!
 ${portfolioData.skills.ai.map(skill => `• ${skill}`).join('\n')}
 
 **🚀 AI Projects:**
-• **InterviewAI** - AI-powered interview simulation (Sentence Transformers, KeyBERT, NLP)
-• **Kazıkmı.com** - Machine-learning vehicle price analysis
+
 • **Portfolio AI Assistant** - The assistant you're talking to right now!
 
 **💡 AI Applications:**
@@ -1345,7 +1091,7 @@ On LinkedIn you'll find:
 • ${portfolioData.stats.projects} repositories
 
 **Featured Repos:**
-${portfolioData.projects.slice(0, 4).map(p => `• ${p.name}`).join('\n')}
+${projects.map(p => `• ${p.name}`).join('\n')}
 
 Check out all open-source projects on GitHub!`,
 
@@ -1389,7 +1135,6 @@ You can ask me about the following topics:
 
 **🚀 Projects:**
 • "What are his projects?"
-• "InterviewAI / PayMaki / MSRS..."
 
 **📞 Contact:**
 • "Email, LinkedIn, GitHub"
@@ -1719,6 +1464,7 @@ Try one of these or ask in more detail!`
 
 // ─── Follow‑up Response Builders ─────────────────────────────────────
 const followUpResponsesTR: Record<string, () => string> = {
+  ...projectAnswers('tr'),
   who: () => `${portfolioData.firstName} hakkında ek bilgiler 📋
 
 **İlgi Alanları:**
@@ -1731,13 +1477,6 @@ ${portfolioData.exchangePrograms.join(', ')}
 ${portfolioData.certifications.map(c => `• ${c}`).join('\n')}
 
 Daha spesifik bir konu sormak ister misiniz? Projeler, yetenekler, iletişim bilgileri...`,
-
-  projects: () => {
-    const details = portfolioData.projects.map(p =>
-      `**${p.name}**\n💻 ${p.technologies.join(', ')}\n🔗 ${p.github}`
-    ).join('\n\n');
-    return `Projelerin detayları 📂\n\n${details}\n\nHerhangi bir projeyi adıyla sorarak daha fazla bilgi alabilirsiniz!`;
-  },
 
   security: () => `Siber güvenlik hakkında ek detaylar 🔐
 
@@ -1815,26 +1554,10 @@ En hızlı dönüş genellikle e-posta üzerinden olur!`,
 **Kendini Geliştirme:**
 Online kurslar, CTF yarışmaları ve kişisel projelerle sürekli öğrenme sürecinde.`,
 
-  kazikmi: () => `Kazıkmı.com hakkında ek detaylar 🚗
-
-**Veri Pipeline Mimarisi:**
-• Playwright ile stealth mode web scraping
-• Anti-bot korumalarını aşan gelişmiş fingerprinting
-• Günlük otomatik veri güncelleme
-
-**ML Model Detayları:**
-• Feature engineering: marka, model, yıl, km, yakıt tipi, vites, renk, hasar kaydı
-• Gradient Boosting & Random Forest ensemble modelleri
-• Cross-validation ile model doğrulama
-• R² skoru: 0.92+ doğruluk oranı
-
-**Kazık Skoru Algoritması:**
-• 1-10 arası puanlama (10 = çok pahalı)
-• Piyasa ortalaması, medyan ve standart sapma analizi
-• Benzer araç havuzundan istatistiksel karşılaştırma`,
 };
 
 const followUpResponsesEN: Record<string, () => string> = {
+  ...projectAnswers('en'),
   who: () => `Additional info about ${portfolioData.firstName} 📋
 
 **Interests:**
@@ -1847,13 +1570,6 @@ ${portfolioData.exchangePrograms.join(', ')}
 ${portfolioData.certifications.map(c => `• ${c}`).join('\n')}
 
 Want to ask about something more specific? Projects, skills, contact info...`,
-
-  projects: () => {
-    const details = portfolioData.projects.map(p =>
-      `**${p.name}**\n💻 ${p.technologies.join(', ')}\n🔗 ${p.github}`
-    ).join('\n\n');
-    return `Project details 📂\n\n${details}\n\nAsk about any project by name for more info!`;
-  },
 
   security: () => `More cybersecurity details 🔐
 
@@ -1931,23 +1647,6 @@ Email usually gets the fastest reply!`,
 **Self-improvement:**
 Continuous learning through online courses, CTF competitions, and personal projects.`,
 
-  kazikmi: () => `More about Kazıkmı.com 🚗
-
-**Data Pipeline Architecture:**
-• Stealth mode web scraping with Playwright
-• Advanced fingerprinting to bypass anti-bot protections
-• Daily automatic data updates
-
-**ML Model Details:**
-• Feature engineering: brand, model, year, mileage, fuel type, transmission, color, damage history
-• Gradient Boosting & Random Forest ensemble models
-• Cross-validation for model verification
-• R² score: 0.92+ accuracy
-
-**Overpricing Score Algorithm:**
-• Scoring from 1-10 (10 = very expensive)
-• Market average, median, and standard deviation analysis
-• Statistical comparison from similar vehicle pool`,
 };
 
 // ─── Main Export ─────────────────────────────────────────────────────
