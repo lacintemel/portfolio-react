@@ -1,4 +1,5 @@
 .interactive-lab {
+  position: relative;
   --lab-accent: #10b981;
   --lab-accent-rgb: 16, 185, 129;
   padding: 110px 0 120px;
@@ -760,56 +761,6 @@
 .neural-rings i:nth-child(2) { transform: rotate(60deg); animation-direction: reverse; }
 .neural-rings i:nth-child(3) { transform: rotate(-60deg); animation-duration: 7s; }
 
-.portfolio-preview-system {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  transform-style: preserve-3d;
-}
-
-.portfolio-preview {
-  position: absolute;
-  width: 148px;
-  height: 92px;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid rgba(139, 92, 246, 0.35);
-  border-radius: 10px;
-  background: #0c0912;
-  box-shadow: 0 20px 38px rgba(0, 0, 0, 0.42), 0 0 24px rgba(139, 92, 246, 0.12);
-  opacity: 0;
-  transition: opacity 550ms ease, transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.portfolio-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.76;
-}
-
-.portfolio-preview figcaption {
-  position: absolute;
-  left: 7px;
-  bottom: 6px;
-  padding: 3px 6px;
-  border-radius: 5px;
-  background: rgba(5, 3, 9, 0.8);
-  color: #ddd6fe;
-  font-size: 0.54rem;
-  font-weight: 700;
-}
-
-.preview-paymaki { left: 2%; top: 42%; transform: translate3d(-180px, 30px, -80px) rotateY(45deg) rotateZ(-8deg); }
-.preview-kazikmi { right: 2%; top: 43%; transform: translate3d(180px, 30px, -80px) rotateY(-45deg) rotateZ(8deg); }
-.preview-interview { left: 50%; top: 11%; transform: translate3d(-50%, -130px, -90px) rotateX(45deg) scale(0.6); }
-
-.lab-mode-ai .portfolio-preview { opacity: 0.76; }
-.lab-mode-ai .preview-paymaki { transform: translate3d(18px, 0, 44px) rotateY(16deg) rotateZ(-3deg); }
-.lab-mode-ai .preview-kazikmi { transform: translate3d(-18px, 0, 44px) rotateY(-16deg) rotateZ(3deg); }
-.lab-mode-ai .preview-interview { transform: translate3d(-50%, 0, 32px) rotateX(4deg) scale(0.82); }
-
 /* Project assembly transformation */
 .project-level {
   position: absolute;
@@ -1453,8 +1404,6 @@
   .moda-risk-card { transform: scale(0.72); }
   .lab-mode-security .moda-file-card { left: 0; transform: translate3d(0, 0, 45px) scale(0.72) rotateY(10deg); }
   .lab-mode-security .moda-risk-card { right: 0; transform: translate3d(0, 0, 45px) scale(0.72) rotateY(-10deg); }
-  .portfolio-preview { width: 106px; height: 68px; }
-  .preview-interview { display: none; }
   .lab-mode-build .project-level:nth-child(2) { transform: translate3d(-50%, 96px, 0) rotateX(58deg) rotateZ(-42deg) scale(0.8); }
   .lab-mode-build .project-level:nth-child(3) { transform: translate3d(-50%, 52px, 24px) rotateX(58deg) rotateZ(-42deg) scale(0.8); }
   .lab-mode-build .project-level:nth-child(4) { transform: translate3d(-50%, 8px, 48px) rotateX(58deg) rotateZ(-42deg) scale(0.8); }
@@ -1490,3 +1439,6 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.lab-icon { display: inline-flex; align-items: center; justify-content: center; }
+.lab-icon svg { width: 1em; height: 1em; }
